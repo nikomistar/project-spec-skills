@@ -338,7 +338,8 @@ const queue = {
   assert.ok(flagged.textContent.includes('Rechecked by Eve on 2026-10-02'));
   // the states are tabs; the filters and the order have a row of their own
   assert.equal(findAll(v.page(), e => has(e, 'pill')).length, 0, 'no pills on the queue');
-  assert.deepEqual(findAll(findAll(v.page(), e => has(e, 'filters'))[0], e => e.tag === 'select').map(s => s.attrs['aria-label']), ['Area', 'Kind', 'Priority', 'Order']);
+  assert.deepEqual(findAll(findAll(v.page(), e => has(e, 'filters'))[0], e => e.tag === 'select').map(s => s.attrs['aria-label']), ['Area', 'Kind', 'Priority']);
+  assert.ok(findAll(v.page(), e => has(e, 'tabrow'))[0].children.some(c => c.attrs['aria-label'] === 'Order'), 'the order sits at the end of the tabs, so the filters can wrap');
   // History: what is closed, the most recently closed first
   v.tab(v.page(), 'History').click();
   assert.deepEqual(v.rowTitles(), ['Gap rejected', 'Gap done', 'Gap duplicate']);
@@ -416,7 +417,7 @@ const queue = {
     edges: [{ source: 'areas/a', target: 'users' }, { source: 'areas/a', target: 'profile' }],
   });
   v.go('Gaps');
-  assert.deepEqual(findAll(findAll(v.page(), e => has(e, 'filters'))[0], e => e.tag === 'select').map(s => s.attrs['aria-label']), ['Area', 'Kind', 'Topic', 'Order']);
+  assert.deepEqual(findAll(findAll(v.page(), e => has(e, 'filters'))[0], e => e.tag === 'select').map(s => s.attrs['aria-label']), ['Area', 'Kind', 'Topic']);
   assert.deepEqual(findAll(v.select('Topic'), e => e.tag === 'option').map(o => [o.value, o.textContent]),
     [['', 'All topics'], ['security', 'Security'], ['ui', 'UI'], ['billing', 'Billing'], ['none', 'No topic']],
     'the topics the queue has, in the order the format lists them, a value of its own last');
@@ -1267,6 +1268,80 @@ assert.deepEqual(pres(article('```js\none\n```\n\ntext\n\n```\ntwo\n```').art), 
   assert.ok(text(rowOf(v, 'Security')).includes('1 of 2 features, not finished'));
   rowOf(v, 'Data').children.find(c => c.tag === 'button' && c.textContent === 'Copy request').click();
   assert.ok(v.copied.at(-1).includes('Read the high-priority features, one at a time'));
+}
+
+// --- the queue remembers: its filters, and the gaps you handed to an agent ---------------
+{
+  const storage = memory();
+  let v = load(queue, { storage });
+  v.go('Gaps');
+  v.tab(v.page(), 'Needs decision').click();
+  v.select('Kind').value = 'verification-gap';
+  v.select('Kind').fire('change');
+  v.select('Order').value = 'newest';
+  v.select('Order').fire('change');
+  assert.deepEqual(v.rowTitles(), ['Gap decision']);
+  v = load(queue, { storage });
+  v.go('Gaps');
+  assert.equal(v.select('Kind').value, 'verification-gap', 'the filters picked last time come back');
+  assert.equal(v.select('Order').value, 'newest');
+  assert.deepEqual(v.rowTitles(), ['Gap decision'], 'and so does the tab');
+  // a value the spec no longer has is dropped, so it cannot empty the list
+  storage.setItem('spec-viewer:Sample vault:gaps', JSON.stringify({ state: 'gone', area: 'areas/gone', kind: 'nothing', priority: 'urgent!', sort: 'x' }));
+  v = load(queue, { storage });
+  v.go('Gaps');
+  assert.equal(v.select('Area').value, '');
+  assert.equal(v.select('Kind').value, '');
+  assert.equal(v.rowTitles().length, 6, 'the open queue, as on a first visit');
+  storage.setItem('spec-viewer:Sample vault:gaps', 'not json');
+  assert.equal(load(queue, { storage }).h1(), 'Sample vault', 'a broken value is ignored');
+
+  // a gap marked in progress keeps its place, quieter, and the mark survives a reload
+  const box = title => findAll(v.rows().find(r => r.textContent.startsWith(title)), e => has(e, 'take'))[0];
+  const row = title => v.rows().find(r => r.textContent.startsWith(title));
+  assert.equal(box('Gap recheck').checked, false);
+  box('Gap recheck').checked = true;
+  box('Gap recheck').fire('change');
+  assert.ok(has(row('Gap recheck'), 'taken'));
+  v = load(queue, { storage });
+  v.go('Gaps');
+  assert.equal(box('Gap recheck').checked, true, 'kept in this browser');
+  assert.ok(has(row('Gap recheck'), 'taken'));
+  assert.equal(v.rowTitles()[0], 'Gap recheck', 'it stays where it was');
+  box('Gap recheck').checked = false;
+  box('Gap recheck').fire('change');
+  assert.ok(!has(row('Gap recheck'), 'taken'));
+  // copying a request for a gap marks it
+  v.btn(v.page(), 'Gap decision').click();
+  v.q('#copy-ai').click();
+  findAll(v.q('#copy-card'), e => e.id === 'copy-do')[0].click();
+  v = load(queue, { storage });
+  v.go('Gaps');
+  v.tab(v.page(), 'Needs decision').click();
+  assert.equal(box('Gap decision').checked, true, 'a gap you copied a request for is marked');
+  // once the gap moves on, the mark is gone
+  const moved = JSON.parse(JSON.stringify(queue));
+  moved.nodes.find(n => n.id === 'g-decision').state = 'accepted';
+  moved.nodes.find(n => n.id === 'g-decision').decision = 'accepted';
+  v = load(moved, { storage });
+  v.go('Gaps');
+  v.tab(v.page(), 'History').click();
+  assert.equal(findAll(v.page(), e => has(e, 'take')).length, 0, 'closed gaps have nothing to mark');
+}
+
+// --- a long re-read list is not pasted into the request -------------------------------
+{
+  const data = parcel();
+  data.vaultPath = 'knowledge/parcel';
+  for (let i = 0; i < 12; i++)
+    data.nodes.push(node({ id: 'n' + i, title: 'Note ' + i, type: 'note', layer: 'spec', status: 'current', path: `notes/n${i}.md`, stale: true }));
+  const v = load(data);
+  v.go('Recent changes');
+  v.btn(findAll(v.page(), e => e.id === 'rereads')[0], 'Copy for AI').click();
+  const brief = v.copied[0];
+  assert.ok(brief.startsWith('Use the project-knowledge skill. 12 pages of the spec in knowledge/parcel cite sources that changed'), brief);
+  assert.ok(brief.includes('Run its check command'));
+  assert.ok(!brief.includes('notes/n0.md'), 'no list of pages');
 }
 
 console.log('PASS: viewer navigation, pages, gaps, map, search, copy for AI, changes, cited files, parts, overview cards, built page, Markdown');

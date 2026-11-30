@@ -56,6 +56,14 @@
         outline: 3px solid var(--accent);
         outline-offset: 2px;
       }
+      /* A field shows focus by its own border: a ring around it is louder than the field. */
+      select:focus,
+      select:focus-visible,
+      textarea:focus-visible,
+      input:not([type="checkbox"]):focus-visible {
+        outline: none;
+        border-color: var(--ink);
+      }
       [hidden] {
         display: none !important;
       }
@@ -487,10 +495,6 @@
         background: var(--paper);
         font-size: 13px;
       }
-      .filters input[type="search"]:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: -1px;
-      }
       .stack.compact > .stack.compact > .card {
         max-width: 1100px;
       }
@@ -510,8 +514,11 @@
         text-decoration-color: var(--line-strong);
         text-underline-offset: 3px;
       }
-      .filters .push {
-        margin-left: auto;
+      /* The order of a list sits at the end of its tabs, so the filters below can wrap without leaving it alone
+         on a line of its own. */
+      .tabrow .push {
+        align-self: flex-start;
+        margin: 0 0 8px auto;
       }
       @media (pointer: coarse) {
         .tab {
@@ -775,6 +782,18 @@
       }
       .row:last-child {
         border-bottom: 0;
+      }
+      /* A gap marked in progress stays in its place, quieter, so the eye skips to the next one. */
+      .row .take {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: var(--ink);
+        cursor: pointer;
+      }
+      .row.taken > :not(.take) {
+        opacity: 0.45;
       }
       .row.slim {
         min-height: 44px;
@@ -1492,12 +1511,6 @@
       .copy-controls {
         padding: 6px;
         margin: -6px;
-      }
-      /* A text field shows focus on its own border, which is calmer than a ring around a large box. */
-      .copy-card textarea:focus-visible,
-      .copy-card input[type="text"]:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: -1px;
       }
       /* The requests are a list to pick from, one under another. */
       .copy-card .menu {
@@ -2949,9 +2962,37 @@
           const cls = stateClass(n);
           return el("span", labels[n.status] || str(n.status) || types[n.type] || "Page", "badge " + (cls || (n.status === "current" ? "ok" : "")));
         };
+        // Gaps you handed to an agent, marked in this browser only so the same one is not sent twice. A mark holds
+        // while the gap stays in the state it was marked in: once the agent moves it on, the mark is gone.
+        let taken = store.get("taken", {});
+        if (!taken || typeof taken !== "object" || Array.isArray(taken)) taken = {};
+        const isTaken = (g) => !!taken[g.id] && taken[g.id].state === stateOf(g) && isOpen(g);
+        const setTaken = (g, on) => {
+          if (on) taken[g.id] = { state: stateOf(g) };
+          else delete taken[g.id];
+          Object.keys(taken).forEach((id) => {
+            const other = byId.get(id);
+            if (!other || !isGap(other) || !isTaken(other)) delete taken[id];
+          });
+          store.set("taken", taken);
+        };
+        const takenBox = (g, row) => {
+          const box = el("input");
+          box.type = "checkbox";
+          box.className = "take";
+          box.checked = isTaken(g);
+          box.setAttribute("aria-label", "In progress: " + g.title);
+          box.title = "In progress: you handed it to an agent. Kept in this browser only, until the gap changes state.";
+          box.addEventListener("change", () => {
+            setTaken(g, !!box.checked);
+            if (row) row.className = "row" + (box.checked ? " taken" : "");
+          });
+          return box;
+        };
         const gapRow = (g) => {
-          const row = el("div", null, "row"),
+          const row = el("div", null, "row" + (isTaken(g) ? " taken" : "")),
             grow = el("div", null, "grow");
+          if (isOpen(g)) row.append(takenBox(g, row));
           grow.append(button(g.title, "rowlink", () => openNode(g)));
           const facts = [topicLabel(topicOf(g)), kindLabels[g.kind] || str(g.kind), factsLine(g), addedOn(g) && "Added " + addedOn(g)]
             .filter(Boolean)
@@ -3329,6 +3370,34 @@
           gapLow = false, // the low-priority gaps of the queue are folded away until asked for
           gapWords = "", // every word must be in the gap's title, summary, path or text
           gapPriority = ""; // "" for all, "none" for gaps without one, otherwise the value
+        // The queue opens on the filters picked last time in this browser. A value the spec no longer has is dropped,
+        // so a stale filter never empties the list.
+        {
+          const saved = store.get("gaps", null),
+            gaps = nodes.filter(isGap),
+            pick = (v, ok) => (typeof v === "string" && ok(v) ? v : "");
+          if (saved && typeof saved === "object") {
+            gapState = pick(saved.state, (v) => v === "open" || v === "history" || OPEN_STATES.includes(v)) || "open";
+            gapSort = pick(saved.sort, (v) => v === "urgent" || v === "newest") || "urgent";
+            gapArea = pick(saved.area, (v) => areas.some((a) => a.id === v));
+            gapKind = pick(saved.kind, (v) => gaps.some((g) => g.kind === v));
+            gapTopic = pick(saved.topic, (v) => v === "none" || gaps.some((g) => topicOf(g) === v));
+            gapReview = pick(saved.review, (v) => gaps.some((g) => foundBy(g) === v));
+            gapPriority = pick(saved.priority, (v) => v === "none" || gaps.some((g) => priorityOf(g) === v));
+            gapLow = saved.low === true;
+          }
+        }
+        const saveGapFilters = () =>
+          store.set("gaps", {
+            state: gapState,
+            sort: gapSort,
+            area: gapArea,
+            kind: gapKind,
+            topic: gapTopic,
+            review: gapReview,
+            priority: gapPriority,
+            low: gapLow,
+          });
         const selectOf = (label, options, value, pick) => {
           const s = el("select");
           s.setAttribute("aria-label", label);
@@ -3441,9 +3510,9 @@
             },
           );
           order.className = "push";
-          filters.append(order);
           const anyFilter = () => gapArea || gapKind || gapTopic || gapReview || gapPriority || gapWords.trim();
           const paint = () => {
+            saveGapFilters();
             const asked = gapWords.toLowerCase().split(/\s+/).filter(Boolean),
               pool = nodes.filter(
                 (n) =>
@@ -3456,9 +3525,7 @@
                   asked.every((w) => textOfGap(n).includes(w)),
               ),
               history = pool.filter(isClosed).length;
-            above.replaceChildren(
-              head,
-              tabs(
+            const stateTabs = tabs(
                 "State",
                 // The queue is the open work; what is closed is one step away, under History. A state with
                 // no gaps under the current filters is left out, unless it is the one selected.
@@ -3472,8 +3539,9 @@
                   gapState = s;
                   again();
                 },
-              ),
-            );
+              );
+            stateTabs.append(order);
+            above.replaceChildren(head, stateTabs);
             below.replaceChildren();
             if (stateHints[gapState]) below.append(el("p", stateHints[gapState], "muted small"));
             const listed = pool
@@ -3612,12 +3680,25 @@
             mine.forEach((p) => parent.append(pageRow(p)));
           });
         }
-        const rereadBrief = () =>
-          "Use the project-knowledge skill. These pages cite sources that changed since the last review. " +
-          "Re-read each page against its sources, update the text where the code now differs, and accept the fingerprints only for pages you re-read.\n\n" +
-          rereads
-            .map((n) => "- " + repoPath(n) + (changedSources.has(n.path) ? " (changed: " + changedSources.get(n.path).join(", ") + ")" : ""))
-            .join("\n");
+        // A few pages are named in the request. Past that a list is noise the agent can get for itself: the check
+        // command prints every page with the files that changed, so the request says where to look instead.
+        const REREAD_LIST = 10;
+        const rereadBrief = () => {
+          const todo = "Re-read each page against its sources, update the text where the code now differs, and accept the fingerprints only for pages you re-read.";
+          if (rereads.length <= REREAD_LIST)
+            return (
+              "Use the project-knowledge skill. These pages cite sources that changed since the last review. " + todo + "\n\n" +
+              rereads
+                .map((n) => "- " + repoPath(n) + (changedSources.has(n.path) ? " (changed: " + changedSources.get(n.path).join(", ") + ")" : ""))
+                .join("\n")
+            );
+          return (
+            "Use the project-knowledge skill. " + plural(rereads.length, "page") + " of the spec" +
+            (vaultPath && vaultPath !== "." ? " in " + vaultPath.replace(/\/+$/, "") : "") +
+            " cite sources that changed since the last review. Run its check command: the freshness warnings name each page and the files that changed. " +
+            todo + " With this many, go area by area, and when you stop, say which pages are left."
+          );
+        };
         const errorsBrief = () =>
           "Use the project-knowledge skill. Its check command reports these errors in the spec. " +
           "Fix each one on the page it names, change nothing else on that page, and run check again until it reports none.\n\n" +
@@ -3995,7 +4076,11 @@
           check("Full text of the page", "text");
 
           const actions = el("div", null, "actions"),
-            copy = button(null, "btn accent", () => copyText(pageBrief(n, copyState), "Copied. Paste it into your agent.", copy, "Copied"));
+            copy = button(null, "btn accent", () => {
+              copyText(pageBrief(n, copyState), "Copied. Paste it into your agent.", copy, "Copied");
+              // A gap you copy a request for is one you are handing over: mark it, so the queue shows it is taken.
+              if (isGap(n) && isOpen(n)) setTaken(n, true);
+            });
           copy.id = "copy-do";
           copy.append(icon(ICON.copy), document.createTextNode("Copy"));
           actions.append(copy, button("Close", "btn", closeCopy), el("span", "Nothing is sent. It goes to your clipboard.", "muted small"));

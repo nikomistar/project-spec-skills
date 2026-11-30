@@ -2,6 +2,17 @@
 
 > The entries below record what was checked at the time, in the terms of that time. Since then the five skills were merged into two (`spec-audit` and `spec-investigation` into `project-knowledge`, `spec-plan` into `spec-change`), the generated `AS-BUILT.md`, `GAPS.md` and `graph.html` were replaced by the viewer, and the `build` command was removed. None of that has been evaluated with a fresh agent yet. `spec-change` was never run on a real change and was removed in 0.11.0.
 
+## 2026-11-30: the gap queue as a work list
+
+- Asked in real use: a person working through a queue of 32 open gaps copies a request for one gap, pastes it into an agent, and goes back for the next. Nothing showed which gaps were already handed over, and the filters were lost on every reload. On a spec with 404 pages to re-read, the request on Recent changes listed all 404 paths.
+- 0.20.0, the viewer only:
+  - The gap queue keeps its tab, filters, order and the low-priority fold in the browser's local storage, per project. A saved value the spec no longer has (an area renamed, a kind no gap has) is dropped on load, so it cannot empty the list. The words in "Find in gaps" are not kept.
+  - Each open gap has an "in progress" box. Copying a request for a gap in Copy for AI ticks it. A ticked gap stays in its place, greyed. The mark holds while the gap stays in the state it was marked in, and is dropped once the gap moves on or closes. Kept in the browser only.
+  - The order sits at the end of the tab row instead of the filter row, so a filter row that wraps no longer leaves the order alone at the right. Selects and text fields show focus by their border, not a ring.
+  - The re-read request names the pages when there are ten or fewer. Past that it gives the count and the vault, and tells the agent to run `check` for the list and to go area by area.
+- Checked: viewer tests for the saved filters, a stale saved value, the mark (by hand, by copying, after a reload, cleared when the state changes) and the short request; the tab row holds the order. Tried in a browser on the example spec at three widths (a wide window, about 950 pixels, a phone), with a long area name added. `python3 scripts/verify.py` passed.
+- **NOT RUN:** not tried on the 32-gap queue or the 404-page spec it was asked for, and not in Safari or Firefox. Whether an agent given the short re-read request finds the pages through `check` and works area by area was not tested.
+
 ## 2026-11-27: which features a review reads first
 
 - Seen in real use: on a product with 94 features the flows review had read 16 of them, and the other eight reviews none. Nine lists over 94 features are 846 visits, each a "continue" its owner has to press. The owner asked whether a review can begin with the features that matter and leave a profile page for later.
