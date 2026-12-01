@@ -3683,19 +3683,23 @@
         // A few pages are named in the request. Past that a list is noise the agent can get for itself: the check
         // command prints every page with the files that changed, so the request says where to look instead.
         const REREAD_LIST = 10;
-        const rereadBrief = () => {
+        // The request covers the pages the card shows: with "Spec pages" or "Gaps" picked, only those.
+        const FILTER_FOLDERS = { spec: "areas/ and notes/", gaps: "gaps/ and plans/" };
+        const rereadBrief = (pages) => {
+          const only = pages.length < rereads.length ? FILTER_FOLDERS[changeFilter] || "" : "";
           const todo = "Re-read each page against its sources, update the text where the code now differs, and accept the fingerprints only for pages you re-read.";
-          if (rereads.length <= REREAD_LIST)
+          if (pages.length <= REREAD_LIST)
             return (
               "Use the project-knowledge skill. These pages cite sources that changed since the last review. " + todo + "\n\n" +
-              rereads
+              pages
                 .map((n) => "- " + repoPath(n) + (changedSources.has(n.path) ? " (changed: " + changedSources.get(n.path).join(", ") + ")" : ""))
                 .join("\n")
             );
           return (
-            "Use the project-knowledge skill. " + plural(rereads.length, "page") + " of the spec" +
+            "Use the project-knowledge skill. " + plural(pages.length, "page") + (only ? " under " + only : " of the spec") +
             (vaultPath && vaultPath !== "." ? " in " + vaultPath.replace(/\/+$/, "") : "") +
             " cite sources that changed since the last review. Run its check command: the freshness warnings name each page and the files that changed. " +
+            (only ? "Take only the pages under " + only + "; the others are not part of this request. " : "") +
             todo + " With this many, go area by area, and when you stop, say which pages are left."
           );
         };
@@ -3755,7 +3759,7 @@
             const card = el("section", null, "card notice"),
               head = el("div", null, "card-head"),
               text = el("div", null, "h2"),
-              copy = button(null, "btn accent", () => copyText(rereadBrief(), "Copied " + plural(rereads.length, "page")));
+              copy = button(null, "btn accent", () => copyText(rereadBrief(stale), "Copied " + plural(stale.length, "page")));
             card.id = "rereads";
             text.textContent = plural(stale.length, "page") + (stale.length === 1 ? " needs" : " need") + " re-reading";
             copy.append(icon(ICON.copy), document.createTextNode("Copy for AI"));

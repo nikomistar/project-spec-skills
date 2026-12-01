@@ -2,6 +2,13 @@
 
 > The entries below record what was checked at the time, in the terms of that time. Since then the five skills were merged into two (`spec-audit` and `spec-investigation` into `project-knowledge`, `spec-plan` into `spec-change`), the generated `AS-BUILT.md`, `GAPS.md` and `graph.html` were replaced by the viewer, and the `build` command was removed. None of that has been evaluated with a fresh agent yet. `spec-change` was never run on a real change and was removed in 0.11.0.
 
+## 2026-12-01: the re-read request ignored the filter
+
+- Reported from real use: on Recent changes, with "Spec pages" picked the card said 28 pages need re-reading and with "Gaps" 72, but "Copy for AI" copied the request for all 100 either way, and said "Copied 100 pages".
+- 0.20.2, the viewer only. The request and the "Copied" note now cover the pages the card shows. Ten or fewer are named. Past that the request gives the count and the folders ("72 pages under gaps/ and plans/") and tells the agent to take only those from what `check` prints.
+- Checked: viewer tests for the filtered request, short and long, and for the unfiltered one staying as it was. `python3 scripts/verify.py` passed.
+- **NOT RUN:** not tried in a browser on the 100-page spec it was reported from. Whether an agent given "take only the pages under gaps/ and plans/" leaves the other pages alone was not tested.
+
 ## 2026-12-01: what is kept of closed gaps
 
 - Seen in real use: during a sync a person asked the agent "to delete the duplicate gaps and the gaps the code no longer matches". The agent deleted 165 gap pages: 121 duplicates, 40 done and 4 that were still open. The person then found History nearly empty and did not know why. "The gaps the code no longer matches" are the done gaps, and nothing in the skill made the agent say so.

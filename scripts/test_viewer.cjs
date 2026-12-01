@@ -872,6 +872,10 @@ const queue = {
   // filters
   v.pill(v.page(), 'Gaps').click();
   assert.deepEqual(titles(card('rereads')), ['Packed pickups']);
+  // the request is for the pages the filter shows, not for all of them
+  v.btn(card('rereads'), 'Copy for AI').click();
+  assert.ok(v.copied.at(-1).endsWith('\n\n- knowledge/parcel/gaps/g-open.md (changed: package.json)'), v.copied.at(-1));
+  assert.equal(v.q('#toast').textContent, 'Copied 1 page');
   assert.deepEqual(titles(card('pending')), ['gaps/new-one.md']);
   assert.deepEqual(subjects(), ['Second']);
   assert.deepEqual(titles(commits()[0]), ['Packed pickups'], 'the "more" line belongs to the unfiltered list');
@@ -1342,6 +1346,23 @@ assert.deepEqual(pres(article('```js\none\n```\n\ntext\n\n```\ntwo\n```').art), 
   assert.ok(brief.startsWith('Use the project-knowledge skill. 12 pages of the spec in knowledge/parcel cite sources that changed'), brief);
   assert.ok(brief.includes('Run its check command'));
   assert.ok(!brief.includes('notes/n0.md'), 'no list of pages');
+  assert.ok(!brief.includes('Take only'), 'nothing is left out when every page is shown');
+  // with a filter, the short request is for that part of the spec only
+  data.nodes.find(n => n.id === 'g-open').stale = true;
+  const f = load(data);
+  f.go('Recent changes');
+  const reread = () => findAll(f.page(), e => e.id === 'rereads')[0];
+  f.pill(f.page(), 'Spec pages').click();
+  assert.ok(reread().textContent.startsWith('12 pages need re-reading'));
+  f.btn(reread(), 'Copy for AI').click();
+  assert.ok(f.copied[0].startsWith('Use the project-knowledge skill. 12 pages under areas/ and notes/ in knowledge/parcel cite sources that changed'), f.copied[0]);
+  assert.ok(f.copied[0].includes('Take only the pages under areas/ and notes/; the others are not part of this request.'));
+  assert.equal(f.q('#toast').textContent, 'Copied 12 pages');
+  // the one gap is few enough to name
+  f.pill(f.page(), 'Gaps').click();
+  f.btn(reread(), 'Copy for AI').click();
+  assert.ok(f.copied.at(-1).endsWith('\n\n- knowledge/parcel/gaps/g-open.md'), f.copied.at(-1));
+  assert.equal(f.q('#toast').textContent, 'Copied 1 page');
 }
 
 console.log('PASS: viewer navigation, pages, gaps, map, search, copy for AI, changes, cited files, parts, overview cards, built page, Markdown');
