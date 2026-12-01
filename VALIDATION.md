@@ -2,12 +2,12 @@
 
 > The entries below record what was checked at the time, in the terms of that time. Since then the five skills were merged into two (`spec-audit` and `spec-investigation` into `project-knowledge`, `spec-plan` into `spec-change`), the generated `AS-BUILT.md`, `GAPS.md` and `graph.html` were replaced by the viewer, and the `build` command was removed. None of that has been evaluated with a fresh agent yet. `spec-change` was never run on a real change and was removed in 0.11.0.
 
-## 2026-12-01: what is kept of closed gaps (not released)
+## 2026-12-01: what is kept of closed gaps
 
 - Seen in real use: during a sync a person asked the agent "to delete the duplicate gaps and the gaps the code no longer matches". The agent deleted 165 gap pages: 121 duplicates, 40 done and 4 that were still open. The person then found History nearly empty and did not know why. "The gaps the code no longer matches" are the done gaps, and nothing in the skill made the agent say so.
 - Checked on that spec afterwards, from Git: of the 40 done gaps, 30 named in `Decision` the rule that answers them, and all 30 rules are on spec pages now. 10 named no rule, and the 4 open ones were never closed, so for 14 nothing shows that the answer reached the spec.
 - Measured there: a done gap averages 4.0 KB, a duplicate 2.3 KB; 706 gap pages are 1.9 MB of a 3.5 MB spec. The viewer page built from that spec is 4.3 MB, because it carries the text of every page; that page, not the disk, is what grows heavy with thousands of closed gaps.
-- The skill now says what is kept: done and rejected gaps stay; a duplicate may be deleted once what it adds is carried to the gap it repeats; a done gap is deleted only on a person's word and only after its `Decision` names a rule that is on the feature's page; an open gap is closed before anything else. Before deleting done gaps the agent says, with numbers, that they are the History.
+- 0.20.1, the skill's text only. It says what is kept: done and rejected gaps stay; a duplicate may be deleted once what it adds is carried to the gap it repeats; a done gap is deleted only on a person's word and only after its `Decision` names a rule that is on the feature's page; an open gap is closed before anything else. Before deleting done gaps the agent says, with numbers, that they are the History.
 - `python3 scripts/verify.py` passed.
 - **NOT RUN:** no agent has been asked to delete gaps under the new text, so it is not observed that it stops to say what History will lose, or that it writes the missing rule first. The viewer still loads the text of every closed gap.
 
