@@ -78,7 +78,7 @@ A queue of several hundred open gaps is not read by anyone. When a person says s
 2. **One decision for a class.** A person may decide many gaps in one sentence: "I defer every low-priority proposal", "reject the gaps about the old admin screens". That is a decision a person made: record it on each gap it covers, with their name in `decided_by`, today in `decided_on` and their sentence in `Decision`. Never choose the class yourself, and name the gaps it covered in your report.
 3. **Recheck from the top.** Recheck `high` first, then `medium`, against the current code. What no longer holds is closed as done; what holds is what the person reads.
 
-Lower a `priority` only when the page itself shows it was set too high, and say so in `Discussion`. Do not delete a gap to shorten the queue.
+Lower a `priority` only when the page itself shows it was set too high, and say so in `Discussion`. Do not delete a gap to shorten the queue: a closed gap is already out of it ([what is kept](#history-what-is-kept-and-what-may-be-deleted)).
 
 ## Discussion entries
 
@@ -110,7 +110,18 @@ When an agent sets `decision: "done"` because it read (or ran) the current code 
 
 Closing a gap is also the moment its answer becomes part of the spec. Before you set `done`, open the page of the feature the gap is about and make sure it states what is true now as a numbered rule, read from the current code: add the rule, or correct the one that was there. Then name that rule in the gap's `Decision` ("Closed by BR-USERS-07") next to the place in the code. The same goes for `rejected`: the behavior stays as it is, so the feature's page should already state it as a rule, and `Decision` names that rule beside the person's reason. The link goes one way, from the gap to the spec page; a spec page still never mentions a gap.
 
-A closed gap is not deleted. The spec says what the code does; the closed gap is the only place that says why, who decided and what was checked. The viewer takes closed gaps (`done`, `rejected`, `duplicate`) out of the queue, lists them under History with the most recently closed first, and shows them on the feature's page as closed questions, folded under the text. Delete a gap only when a person calls the page noise.
+A closed gap is not deleted. The spec says what the code does; the closed gap is the only place that says why, who decided and what was checked. The viewer takes closed gaps (`done`, `rejected`, `duplicate`) out of the queue, lists them under History with the most recently closed first, and shows them on the feature's page as closed questions, folded under the text. Delete a gap only when a person calls the page noise, or as the next section allows.
+
+## History: what is kept and what may be deleted
+
+Closed gaps are the history of the spec. They are small (a few kilobytes each), so there is no reason of size to delete them: a thousand closed gaps are a few megabytes.
+
+- **`done` and `rejected` are kept.** Each is the one place that says why a rule is the way it is, who decided and what was checked.
+- **A `duplicate` may be deleted.** It holds nothing of its own once what it adds has been carried to the gap it repeats: a piece of evidence, a `Discussion` entry, a second place where the question arises. Carry that over, point links to it at the surviving gap, then delete the file. Do this when a person asks to tidy the queue or History; it needs no decision for each gap.
+- **A `done` or `rejected` gap is deleted only on a person's word, and only after its answer is in the spec.** For each one: its `Decision` names a numbered rule, and that rule is on the feature's page now. Where `Decision` names none, find or write the rule first and name it. Only then delete the file.
+- **An open gap is never deleted to close it.** One the code no longer matches is first closed as `done`, with its rule, as above. Whether its page is then deleted is the separate question of the line before.
+
+A person rarely says "delete my history". They say "delete the gaps the code no longer matches" or "clean up what is finished". Those are the `done` gaps. Before deleting, say so in one sentence, with the numbers: how many pages, how many are duplicates, how many are done, and that the done ones are what History shows and where the reasons are. Go on when the person confirms. Afterwards report how many were deleted, how many needed a rule written first, and the commit a person can restore them from; Git keeps every page.
 
 ## Derived state
 

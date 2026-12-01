@@ -238,6 +238,12 @@ A review opens every entry point again, so it takes about as long as the map of 
 
 A gap starts open. Anyone can re-check it (ask `project-knowledge` to recheck it) and the result is written into the gap with who did it and when. Then a person accepts, rejects or defers it, or the agent finds the code already closes it and marks it done. Only an accepted gap gets a plan. Each gap page has its own `Discussion` and `Decision` sections, and the viewer lists the queue by state. A recheck means the same thing for every kind of gap, proposals included: it asks only whether the page's description of current behavior still holds in the code ("confirmed (still holds)" or "not reproduced (no longer holds)"), never whether the proposal is a good idea. Details are in [gaps.md](../skills/project-knowledge/references/gaps.md).
 
+### What happens to closed gaps
+
+A gap that is done, rejected or a duplicate leaves the queue and is listed under History. Done and rejected gaps are kept: each is the one place that says why a rule is the way it is, who decided and what was checked. They are small, about 4 KB each on a real spec, so a thousand of them are a few megabytes.
+
+Duplicates hold nothing of their own and can be deleted: ask "delete the duplicate gaps". If you want done gaps gone too, the agent first makes sure each one's answer is a numbered rule on its feature's page, and tells you that these are your History before it deletes them. Git keeps every deleted page.
+
 ## When two people update the vault
 
 ```text
